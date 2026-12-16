@@ -75,9 +75,7 @@ function nutrition(){
  <div class="macros">${[1,2,3].map(i=>`<div class="macro m${i}"><div class="row"><span><i></i>${keys[i]}</span><b>${grams(vals[i])}${g[i]?`<small> / ${g[i]}</small>`:''} g</b></div>${g[i]?`<div class="track"><div style="width:${Math.min(100,100*vals[i]/g[i])}%"></div></div>`:''}</div>`).join('')}</div></div>
  ${record().foods.some(e=>e.partial)?'<small>Macros include only the values you entered.</small>':''}<div class="mobileadd">${addBtn()}</div></section>`
 }
-function hero(){
- return `<section class="hero"><div class="feature"><div class="label">${icon('workouts',19)} Featured workout</div><h2>Full body<br>strength</h2><span class="meta">${icon('clock',17)}12 min <i>·</i> Beginner</span><button class="start" data-do="routine" data-i="0">${icon('play',15,true)} Start workout</button></div></section>`;
-}
+function hero(){return featureCard(0)}
 function mealList(full=false){
  return `<section class="card meals"><div class="row"><h2>Meals</h2>${full?`<button class="link" data-do="copy">${icon('copy',17)}Copy a meal</button>`:'<button class="link" data-do="meals">View food log</button>'}</div>
  <div class="mealrows">${meals.map((m,i)=>{
@@ -96,7 +94,6 @@ function weekly(){
  <div class="weekdays">${week(day).map(k=>{let r=record(k);return `<button data-do="pick" data-day="${k}" aria-label="${fmt(k)}" class="${k===day?'selected':''} ${r.logs.length||r.foods.length||r.water?'logged':''}" ${k>dateKey()?'disabled':''}><span>${fmt(k,{weekday:'short'})}</span><b>${asDate(k).getDate()}</b></button>`}).join('')}</div></section>`
 }
 
-render();
 
 function chooser(options,idx,id='meal'){
  return `<div class="select"><select id="${id}" aria-label="${id}">${options.map((m,i)=>`<option value="${i}" ${idx===i?'selected':''}>${esc(m)}</option>`).join('')}</select>${icon('down',17)}</div>`
@@ -214,7 +211,7 @@ function settings(){
  <details><summary>Install on iPhone</summary><p>Open Daybloom in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if shown and tap Add. Start logging from that icon. If you already logged in Safari, save a backup there and restore it in the installed app.</p></details>
  <details><summary>Food and exercise sources</summary><p>Nutrition estimates use <a href="https://fdc.nal.usda.gov/download-datasets/" target="_blank" rel="noopener noreferrer">USDA FoodData Central</a> records. Portion sizes are approximate. Recipes and products vary. Use Quick add to enter a label.</p>
  <p>Food nutrition data from <a href="https://tempolife.app" target="_blank" rel="noopener noreferrer">TempoLife (tempolife.app)</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC-BY-4.0</a>. We selected SR Legacy records, simplified names and added serving weights from <a href="https://github.com/maxsu/USDA-SR28" target="_blank" rel="noopener noreferrer">USDA SR28</a>. FNDDS 2021–2023 data via <a href="https://github.com/taugr/scranbook/blob/main/docs/nutrition-data.md" target="_blank" rel="noopener noreferrer">Scranbook</a>.</p>
- <p>Movement references from the NHS include <a href="https://www.nhs.uk/live-well/exercise/strength-exercises/" target="_blank" rel="noopener noreferrer">strength</a>, <a href="https://www.nhs.uk/live-well/exercise/sitting-exercises/" target="_blank" rel="noopener noreferrer">seated exercises</a> and <a href="https://www.nhs.uk/live-well/exercise/how-to-warm-up-before-exercising/" target="_blank" rel="noopener noreferrer">warm-ups</a>.</p></details>`);
+ <p>Movement references from the NHS include <a href="https://www.nhs.uk/live-well/exercise/strength-exercises/" target="_blank" rel="noopener noreferrer">strength</a>, <a href="https://www.nhs.uk/live-well/exercise/sitting-exercises/" target="_blank" rel="noopener noreferrer">seated exercises</a> and <a href="https://www.nhs.uk/live-well/exercise/how-to-warm-up-before-exercising/" target="_blank" rel="noopener noreferrer">warm-ups</a>. See also the <a href="https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down" target="_blank" rel="noopener noreferrer">American Heart Association</a> on warm-ups and cool-downs, <a href="https://health.clevelandclinic.org/benefits-of-boxing" target="_blank" rel="noopener noreferrer">Cleveland Clinic</a> on boxing workouts and <a href="https://www.acefitness.org/about-ace/press-room/press-releases/284/ace-helps-exercisers-kick-their-way-to-fitness-with-cardio-kickboxing/" target="_blank" rel="noopener noreferrer">ACE</a> on cardio kickboxing.</p></details>`);
  $('#sound').onchange=e=>{db.sound=e.target.checked;save()};
  $('#file').onchange=restore
 }
@@ -241,10 +238,91 @@ async function restore(ev){
 }
 
 
-function workouts(){
- return `<div class="grid"><div class="stack">${hero()}<section class="card"><h2>Workout history</h2>${historyRows()}</section></div><section class="card"><h2>More routines</h2>
- ${routines.slice(1).map((w,j)=>`<button class="entry row routine" data-do="routine" data-i="${j+1}"><div class="mini">${demo(w.seq[1],.5)}</div><span>${w.name}<small>${w.rounds*w.seq.length} min · ${w.level}</small><small>${w.equipment}</small></span>${icon('play',17,true)}</button>`).join('')}</section></div>`
+
+const prettyTime=steps=>duration(totalSeconds(steps)).trim();
+let filter=0,selectedWorkout=null;
+function featureCard(i=0){
+ const w=routines[i],boxingCard=i===1;
+ return `<section class="hero ${boxingCard?'boxing':''}"><div class="feature">
+ <div class="label">${icon(boxingCard?'clock':'workouts',19)} ${w.group}</div>
+ <h2>${boxingCard?'Shadow<br>flow':'First<br>steps'}</h2>
+ <span class="meta">${icon('clock',17)}${prettyTime(plan(w))} <i>·</i> ${boxingCard?'No bag':'Beginner'}</span>
+ <button class="start" data-do="routine" data-i="${i}">${icon('play',15,true)} Start workout</button>
+ </div></section>`
 }
+function routineRow(w,i){
+ const isBox=!!w.combos;
+ let poseTime=({double:.12,oneTwo:.16,twoKick:.315,twoKnee:.315,four:.1,kick:.25})[w.art]??.38;
+ return `<button class="entry row routine ${isBox?'boxing':''}" data-do="routine" data-i="${i}">
+ <div class="mini">${demo(w.art,poseTime,w.bag&&punchMoves.includes(w.art))}</div>
+ <span>${w.name}<small>${prettyTime(plan(w))} · ${w.level}</small><small>${w.equipment}</small></span>${icon('play',17,true)}</button>`
+}
+function workouts(){
+ const matches=w=>filter===0||w.group===groupNames[filter];
+ const list=(short)=>routines.map((w,i)=>matches(w)&&!!w.quick===short&&(filter||i>1)?routineRow(w,i):'').join('');
+ const quickList=list(true);
+ return `<div class="workfilters" role="group" aria-label="Workout type">${groupNames.map((n,i)=>`<button data-do="group" data-i="${i}" aria-pressed="${filter===i}">${n}</button>`).join('')}</div>
+ ${filter?'':`<div class="grid pairfeatures">${featureCard(0)}${featureCard(1)}</div>`}
+ <div class="grid library"><section class="card">
+ <h2>${['More workouts','Calisthenics','Kickboxing','Strength & kickboxing'][filter]}</h2>
+ <p class="intro">${['Jump-free sessions with a five-minute warm-up and cool-down.','Start with First steps. Rest between moves, then repeat a set when you feel ready.','Use open space for kicks. Choose shadowboxing to practice without a bag.','Build up with shorter workouts first. Each session includes time to switch to gloves.'][filter]}</p>${list(false)}</section>
+ <div class="stack">${quickList?`<section class="card"><h2>Quick routines</h2>${quickList}</section>`:''}<section class="card"><h2>Workout history</h2>${historyRows()}</section></div></div>`
+}
+function control(id,label,values,chosen,format=x=>x){
+ return `<label>${label}<div class="select"><select id="${id}">${values.map(v=>`<option value="${v}" ${v===chosen?'selected':''}>${format(v)}</option>`).join('')}</select>${icon('down',17)}</div></label>`
+}
+const toggle=(id,label,on)=>`<label class="entry row">${label}<input type="checkbox" id="${id}" ${on?'checked':''}></label>`;
+const canSpeak=()=>!!window.speechSynthesis&&!!window.SpeechSynthesisUtterance;
+function preview(i){
+ const w=routines[i],opt={voice:canSpeak()&&!!db.voice};
+ selectedWorkout={i,opt};
+ show(w.name,`<div class="session">
+ <div class="row"><strong class="category">${w.group}</strong><b id="length"></b></div>
+ <p>${w.focus}</p>
+ <div id="breakdown"></div>
+ <button class="primary full" data-do="begin" data-i="${i}">${icon('play',16,true)} Start timer</button>
+ <div class="preferences">
+ ${w.bag?toggle('air','Shadowbox without a bag',false):''}
+ ${w.combos?toggle('knees','Replace kicks with knee lifts',false):''}
+ ${canSpeak()?toggle('voice','Speak each move',opt.voice):''}
+ </div>
+ <details class="adjust"><summary>Adjust timing</summary>
+ ${w.seq?`<div class="pair">${control('sets','Strength sets',[1,2,3],w.sets)}${control('work','Move / rest',[20,25,30,35,40],w.work,x=>x+'s / '+(60-x)+'s')}</div>`:''}
+ ${w.combos?`<div class="triple">${control('rounds','Rounds',[1,2,3,4,5,6,7,8],w.rounds)}${control('round','Round',[60,90,120],w.round,seconds)}${control('rest','Rest',[30,45,60,90],w.rest,seconds)}</div>`:''}
+ </details>
+ <p class="caution" id="equipment"></p>
+ <h3>Movement guide</h3><div id="guide"></div>
+ </div>`);
+ function refresh(){
+  const steps=plan(w,opt),bag=steps.some(s=>s.bag);
+  $('#length').textContent=prettyTime(steps);
+  const line=(name,desc)=>`<div class="row"><span>${name}</span><strong>${desc}</strong></div>`;
+  const rounds=opt.rounds||w.rounds;
+  $('#breakdown').innerHTML=
+    (w.quick?'':line('Warm-up','5 min'))+
+    (w.seq?line('Strength',`${opt.sets||w.sets} × ${w.seq.length} moves`)+line('Move / rest',`${opt.work||w.work}s / ${60-(opt.work||w.work)}s`):'')+
+    (w.setup?line(bag?'Gear break':'Easy walk',duration(w.setup)):'')+
+    (w.combos?line(bag?'Bag & shadow':'Shadowboxing',`${rounds} × ${seconds(opt.round||w.round)}`)+line('Rest per round',seconds(opt.rest||w.rest)):'')+
+    (w.quick?'':line('Cool-down','5 min'));
+  const chair=w.equipment.includes('Chair');
+  $('#equipment').textContent=(chair?'Use a sturdy chair without wheels. ':'')+(w.equipment.includes('wall')||w.equipment==='Wall'?'Use a clear wall. ':'')+
+    (bag?'Put on boxing gloves for bag rounds. Use light contact only. Step well away from the bag for kicks, even with shin pads. ':'')+
+    (w.combos?'Work at a comfortable pace. Keep kicks low and joints soft. ':'')+
+    'Stop if you feel pain, dizziness or discomfort. If unsure, ask a health professional before starting.';
+  $('#guide').innerHTML=Array.from(new Set(steps.map(s=>s.move))).filter(id=>!['rest','setup'].includes(id)).map(id=>{
+   const time=({double:.12,oneTwo:.16,twoKick:.315,twoKnee:.315,four:.1,kick:.25,knee:.25,jab:.25})[id]??.33;
+   return `<details class="move"><summary>${moves[id][0]}</summary><div class="guide">${demo(id,time,bag&&punchMoves.includes(id))}</div><p>${moves[id][1]}</p></details>`
+  }).join('')
+ }
+ $('.session').onchange=e=>{
+  const field=e.target;
+  if(field.type==='checkbox')opt[field.id]=field.checked;
+  else opt[field.id]=Number(field.value);
+  if(field.id==='voice'&&field.checked)speak('Voice cues on');
+  refresh()
+ };refresh()
+}
+
 function historyRows(ks=Object.keys(db.days).sort().reverse()){
  const list=ks.flatMap(k=>record(k).logs.map((l,i)=>`<button class="entry row" data-do="logdetail" data-day="${k}" data-i="${i}"><span>${esc(l.name)}<small>${fmt(k,{day:'numeric',month:'short',year:'numeric'})}</small></span><span>${duration(l.seconds)}</span></button>`));
  return list.join('')||'<p class="empty">Your logged workouts will appear here.</p>'
@@ -254,14 +332,6 @@ function logWorkout(){
  show('Log workout',form(field('Workout','workname','e.g. Morning walk','','text','required pattern=".*\\S.*"')+field('Duration in minutes','minutes','Minutes','','number','required max="1440"')+field('Date','date','',dateKey(),'date',`max="${dateKey()}" min="1900-01-01" required`),'Save workout'));
  $('#minutes').min='0.1';
  onSubmit(()=>{editDay(val('date')).logs.unshift({name:val('workname'),seconds:Math.round(selectNum('minutes')*60)});closeDialog();save('Workout logged')})
-}
-function preview(i){
- const w=routines[i];
- show(w.name,`<p>${w.seq.length*w.rounds} minutes · ${w.level} · ${w.equipment}</p>
- <p>${w.rounds} ${w.rounds===1?'round':'rounds'} of ${w.seq.length} moves. Work for up to 40 seconds, then rest for 20. Move at your own pace.</p>
- <button class="primary full" data-do="begin" data-i="${i}">${icon('play',16,true)} Start timer</button>
- <small>Warm up first. ${w.equipment.includes('Chair')?'Use a sturdy, non-slip chair without wheels. ':''}Stop if you feel pain or unwell. If unsure about an exercise, check with a health professional first.</small>
- <h3>Movement guide</h3>${w.seq.map(id=>`<details class="move"><summary>${moves[id][0]}</summary><div class="guide">${demo(id,.31)}</div><p>${moves[id][1]}</p></details>`).join('')}`);
 }
 let audioContext,wake;
 async function keepAwake(){
@@ -278,27 +348,63 @@ function chime(hz=640){
  const ctx=audioContext,gain=ctx.createGain(),osc=ctx.createOscillator();osc.frequency.value=hz;osc.connect(gain);gain.connect(ctx.destination);gain.gain.value=.11;gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.55);osc.start();osc.stop(ctx.currentTime+.6)
 }
 const seconds=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+pad(s%60);
+
+function speak(txt){
+ if(!canSpeak())return;
+ try{
+  window.speechSynthesis.cancel();
+  const utterance=new window.SpeechSynthesisUtterance(txt);
+  utterance.lang='en-US';utterance.rate=.98;
+  window.speechSynthesis.speak(utterance)
+ }catch{}
+}
+function silence(){if(canSpeak())window.speechSynthesis.cancel()}
+function launchCue(t){
+ if(!t.voice||t.paused)return;
+ const s=t.seq[t.step],next=t.seq[t.step+1];
+ const mode=s.bag?'On the bag. ':s.phase==='Shadow'?'In open space. ':s.phase==='Cool-down'?'Cool down. ':'';
+ speak(mode+moves[s.move][0]+(s.move==='rest'&&next?'. Next, '+(next.bag?'on the bag, ':next.phase==='Shadow'?'away from the bag, ':'')+moves[next.move][0]:''));
+}
 function begin(i){
- const w=routines[i],seq=Array.from({length:w.rounds},()=>w.seq).flat();
- timer={w,seq,step:0,elapsed:0,spent:0,last:performance.now(),paused:false,day:dateKey()};
- soundSetup();chime();keepAwake();drawPlayer();timer.id=setInterval(tick,100)
+ const w=routines[i],o=selectedWorkout?.i===i?selectedWorkout.opt:{},seq=plan(w,o);
+ if(canSpeak()&&Boolean(db.voice)!==Boolean(o.voice)){db.voice=!!o.voice;save()}
+ timer={w,seq,step:0,elapsed:0,spent:0,last:performance.now(),paused:false,day:dateKey(),voice:!!o.voice,original:null};
+ soundSetup();chime();keepAwake();drawPlayer();launchCue(timer);timer.id=setInterval(tick,100)
 }
 function drawPlayer(){
- const t=timer,idx=Math.floor(t.step/2),rest=t.step%2,move=t.seq[idx],next=t.seq[idx+1];
- show(t.w.name,`<div class="player"><div class="row"><span>Round ${Math.floor(idx/t.w.seq.length)+1} of ${t.w.rounds} · Move ${idx%t.w.seq.length+1} of ${t.w.seq.length}</span><button class="circle" data-do="sound" aria-label="Toggle chimes">${icon(db.sound?'sound':'mute')}</button></div>
+ const t=timer,s=t.seq[t.step],move=s.move,rest=move==='rest',next=t.seq[t.step+1];
+ const lighter=t.original||easyMoves[move],hasCool=t.seq.some((v,j)=>j>t.step&&v.phase==='Cool-down')&&s.phase!=='Cool-down';
+ let description=moves[move][1];
+ if(s.bag)description='Light bag contact. '+description;
+ if(rest&&next&&(next.bag||next.phase==='Shadow'))description=next.bag?'Get ready for light bag work with gloves.':next.phase==='Shadow'?'Take a breath and check you have clear space.':description;
+ if(rest&&!next)description='Last rest. Take a breath and let your shoulders relax.';
+ if(s.phase==='Cool-down'&&move==='walk')description='Start to slow down. Walk comfortably, taking gradually smaller steps as you recover.';
+ const up=next?(next.phase==='Recovery'?'Rest':(next.bag?'Bag · ':next.phase==='Shadow'?'Shadow · ':'')+moves[next.move][0]):'Finish';
+ t.lastDisplay=null;show(t.w.name,`<div class="player">
+ <div class="row"><strong>${s.phase} · ${s.label}</strong><button class="circle" data-do="sound" aria-label="Toggle chimes">${icon(db.sound?'sound':'mute')}</button></div>
  <div class="track"><div id="bar"></div></div>
- <div id="pose">${rest?`<img src="./logo.svg" width="75" alt="">`:demo(move)}</div>
- <h2 aria-live="polite">${rest?'Rest':moves[move][0]}</h2>
- <div id="clock"></div><p>${rest?(next?'Up next · '+moves[next][0]:'Last rest. Relax your shoulders and breathe easily.'):moves[move][1]}</p>
- <div class="pair"><button class="primary" data-do="pause" id="pause"></button><button class="secondary" data-do="skip">${rest&&next?'Next move':rest?'Finish':'Skip'}</button></div>
- <button class="link full" data-do="close">End workout</button></div>`);updatePlayer()
+ <div id="pose" class="${s.bag||s.phase==='Shadow'?'boxing':''}">${rest||move==='setup'?`<img src="./logo.svg" width="75" alt="">`:demo(move,.31,s.bag)}</div>
+ <h2 aria-live="polite">${moves[move][0]}</h2>
+ <div id="clock"></div><small id="remaining"></small>
+ <p>${description}</p><div class="upnext">Next · ${up}</div>
+ <div class="pair"><button class="primary" data-do="pause" id="pause"></button><button class="secondary" data-do="skip">${next?(rest?'Next move':'Skip'):'Finish'}</button></div>
+ <div class="extra">
+ ${lighter?`<button class="link" data-do="swap">${t.original?'Original move':'Easier move'}</button>`:''}
+ ${rest||move==='setup'?'<button data-do="extend" class="link">Add 30 sec</button>':''}
+ ${hasCool?'<button class="link" data-do="cool">Cool down</button>':''}
+ <button class="link" data-do="close">End workout</button></div></div>`);updatePlayer()
 }
 function updatePlayer(){
  const t=timer;if(!t||!$('#clock'))return;
- let rest=t.step%2;
- $('#clock').textContent=seconds(Math.ceil((rest?20:40)-t.elapsed));
- $('#bar').style.width=100*(Math.floor(t.step/2)*60+(rest?40:0)+t.elapsed)/(t.seq.length*60)+'%';
- if(!rest&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#pose').innerHTML=demo(t.seq[Math.floor(t.step/2)],t.elapsed/4);
+ const s=t.seq[t.step],remaining=Math.ceil(s.length-t.elapsed);
+ if(t.lastDisplay!==remaining||!$('#clock').textContent){
+  t.lastDisplay=remaining;
+  const left=totalSeconds(t.seq.slice(t.step+1))+remaining;
+  $('#clock').textContent=seconds(remaining);
+  $('#remaining').textContent=seconds(left)+' left in session';
+  $('#bar').style.width=100*(1-left/totalSeconds(t.seq))+'%';
+ }
+ if(!['rest','setup'].includes(s.move)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#pose').innerHTML=demo(s.move,t.elapsed/(demoSpeed[s.move]||4),s.bag);
  let pause=$('#pause');
  if(pause.dataset.paused!==String(t.paused)){
   pause.dataset.paused=t.paused;pause.innerHTML=t.paused?icon('play',15,true)+'Resume':icon('pause',15,true)+'Pause'
@@ -308,18 +414,35 @@ function tick(){
  const t=timer;if(!t||t.paused)return;
  const now=performance.now(),delta=Math.max(0,(now-t.last)/1000);t.last=now;
  if(delta>4){pauseWorkout();return}
- let len=t.step%2?20:40;
- t.elapsed+=delta;t.spent+=Math.min(delta,len-(t.elapsed-delta));
- if(t.elapsed>=len)nextStep(t.elapsed-len);else updatePlayer()
+ const length=t.seq[t.step].length;
+ t.elapsed+=delta;t.spent+=delta;
+ if(t.elapsed>=length)nextStep(t.elapsed-length);else updatePlayer()
 }
 function nextStep(extra=0){
  const t=timer;
- t.step++;t.elapsed=extra;t.spent+=extra;t.last=performance.now();
- if(t.step>=t.seq.length*2){chime(880);return finish()}
- chime(t.step%2?480:720);drawPlayer()
+ t.step++;t.original=null;t.lastDisplay=null;t.elapsed=extra;t.last=performance.now();
+ if(t.step>=t.seq.length){t.spent-=extra;chime(880);return finish()}
+ if(!t.paused)chime(t.seq[t.step].move==='rest'?480:720);
+ drawPlayer();launchCue(t)
 }
-function pauseWorkout(){timer.paused=true;release();updatePlayer()}
-function resume(){timer.paused=false;timer.last=performance.now();soundSetup();keepAwake();updatePlayer()}
+function swapMove(){
+ const t=timer,s=t.seq[t.step];
+ if(t.original){s.move=t.original;t.original=null}
+ else if(easyMoves[s.move]){t.original=s.move;s.move=easyMoves[s.move]}
+ t.lastDisplay=null;drawPlayer();launchCue(t)
+}
+function coolDown(){
+ const index=timer.seq.findIndex((s,i)=>i>timer.step&&s.phase==='Cool-down');
+ if(index!==-1){timer.step=index-1;nextStep()}
+}
+function extendBreak(){
+ const t=timer,s=t.seq[t.step];
+ if(['rest','setup'].includes(s.move)&&totalSeconds(t.seq)<=5370){s.length+=30;updatePlayer()}
+ if(totalSeconds(t.seq)>5370){const el=$('[data-do=extend]');if(el){el.textContent='90 min limit';el.disabled=true}}
+}
+function pauseWorkout(){timer.paused=true;silence();release();updatePlayer()}
+function resume(){timer.paused=false;timer.last=performance.now();soundSetup();keepAwake();updatePlayer();launchCue(timer)}
+
 function askEnd(){
  if(!timer)return closeDialog();
  let wasPaused=timer.paused;pauseWorkout();
@@ -330,11 +453,11 @@ function askEnd(){
 }
 function backToTimer(){timer.ending=false;dialog.oncancel=e=>{e.preventDefault();dismiss()};drawPlayer();if(!timer.wasPaused)resume()}
 function finish(discard=false){
- const t=timer;clearInterval(t.id);timer=null;release();dialog.oncancel=e=>{e.preventDefault();dismiss()};
+ const t=timer;silence();clearInterval(t.id);timer=null;release();dialog.oncancel=e=>{e.preventDefault();dismiss()};
  const spent=Math.round(t.spent);
  if(discard||!spent){closeDialog();message('Workout not saved');return}
  editDay(t.day).logs.unshift({name:t.w.name,seconds:spent});save();
- show(noSave?'Workout recorded for this session':'Workout saved',`<div class="finished"><img src="./logo.svg" width="76" alt=""><h2>${t.w.name}</h2><p>${duration(spent)} · ${fmt(t.day)}</p><p>Take a moment to cool down at your own pace.</p><button class="primary full" data-do="close">Done</button></div>`)
+ show(noSave?'Workout recorded for this session':'Workout saved',`<div class="finished"><img src="./logo.svg" width="76" alt=""><h2>${t.w.name}</h2><p>${duration(spent)} · ${fmt(t.day)}</p><p>Take a moment to recover at your own pace.</p><button class="primary full" data-do="close">Done</button></div>`)
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){if(timer&&!timer.paused)pauseWorkout();return}
@@ -380,6 +503,10 @@ document.addEventListener('click',ev=>{
  case 'removefood':confirmDelete(record().foods[i].name,()=>editDay().foods.splice(i,1));break;
  case 'copy':copyMeal();break;
  case 'routine':preview(i);break;
+ case 'group':filter=i;render();break;
+ case 'swap':swapMove();break;
+ case 'extend':extendBreak();break;
+ case 'cool':coolDown();break;
  case 'logwork':logWorkout();break;
  case 'logdetail':{
   const l=record(k).logs[i];show(l.name,`<p>${fmt(k)} · ${duration(l.seconds)}</p><button class="delete full" data-do="deletelog" data-i="${i}" data-day="${k}">Delete workout</button>`);break}
@@ -393,5 +520,6 @@ document.addEventListener('click',ev=>{
  case 'discard':finish(true);break;
  }
 });
+render();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
