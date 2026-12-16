@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf9fd">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daybloom">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="A food diary, water tracker and guided bodyweight workouts. Your log stays on your device.">
+<title>Daybloom</title>
+<link rel="icon" href="./logo.svg"><link rel="apple-touch-icon" href="./apple.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="preload" href="./DM.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./style.css">
+</head><body>
+<header><div class="wrap">
+<button class="brand" data-do="today"><img src="./logo.svg" alt="" width="40" height="40">Daybloom</button>
+<nav aria-label="Main"></nav>
+<button class="circle settings" aria-label="Settings" data-do="settings"></button>
+</div></header>
+<main class="wrap"></main>
+<dialog aria-labelledby="dialogtitle"></dialog>
+<div id="toast" role="status"></div>
+<noscript>Please enable JavaScript to use Daybloom.</noscript>
+<script src="./foods.js"></script><script src="./moves.js"></script><script src="./app.js"></script>
+</body></html>
